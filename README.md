@@ -1,92 +1,89 @@
 # Deep Learning na Marcação a Mercado: Uma Abordagem de Validação em Janela Deslizante para Títulos do Tesouro Direto
 
-[![Python 3.10](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![TensorFlow 2.15](https://img.shields.io/badge/TensorFlow-2.15-FF6F00?logo=tensorflow&logoColor=white)](https://www.tensorflow.org/)
-[![Keras](https://img.shields.io/badge/Keras-2.15-D00000?logo=keras&logoColor=white)](https://keras.io/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
+[![Python](https://img.shields.io/badge/Python-3.10-blue.svg)](https://www.python.org/)
+[![TensorFlow](https://img.shields.io/badge/TensorFlow%2FKeras-2.15-orange.svg)](https://www.tensorflow.org/)
+[![Unifesspa](https://img.shields.io/badge/TCC-Sistemas%20de%20Informa%C3%A7%C3%A3o%20%7C%20Unifesspa-green.svg)](https://unifesspa.edu.br/)
 
-Repositório oficial contendo os algoritmos, o *pipeline* de engenharia de dados e os scripts de simulação experimental desenvolvidos para o Trabalho de Conclusão de Curso (TCC) apresentado à **Faculdade de Sistemas de Informação** da **Universidade Federal do Sul e Sudeste do Pará (UNIFESSPA)**.
+Repositório oficial do Trabalho de Conclusão de Curso (Bacharelado em Sistemas de Informação — **Universidade Federal do Sul e Sudeste do Pará / Unifesspa**).
 
 * **Autor:** Youri Matheus Costhaisme
 * **Orientador:** Prof. Dr. Adam Dreyton Ferreira dos Santos
-* **Local e Ano:** Marabá - PA, 2026
+* **Ativo Avaliado:** NTN-B Principal — Tesouro IPCA+ 2035 (vencimento em 15/05/2035)
+* **Período Histórico:** 02/01/2020 a 28/05/2026 (**1.595 pregões contínuos**)
 
 ---
 
-## Visão Geral da Pesquisa
+## Visão Geral do Projeto
 
-Esta pesquisa investiga, desenvolve e valida um arcabouço computacional de Aprendizado Profundo (*Deep Learning*) integrado a filtros estatísticos descritivos para automatizar estratégias de **marcação a mercado** no título público **Tesouro IPCA+ 2035 (NTN-B Principal)** entre os anos de **2020 e 2026** (625 pregões).
+Este estudo investiga a aplicação de arquiteturas de Aprendizado Profundo (*Deep Learning*) na previsão contínua das taxas de juros reais do Tesouro IPCA+ 2035 e na automação de sinais táticos de **marcação a mercado**. Para eliminar falhas recorrentes em validações estáticas (*Hold-out*) — como vazamento de dados (*data leakage*), viés de antecipação (*look-ahead bias*) e obsolescência diante de mudanças de regime macroeconômico (*concept drift*) —, o pipeline implementa um motor de **Validação em Janela Deslizante (*Walk-Forward Validation*)** com escalonamento *Z-Score* isolado na janela de treinamento e expurgo iterativo de sessão em memória.
 
-Para superar as falhas recorrentes em estudos que utilizam particionamento estático (*Hold-out*), este projeto implementa:
-1. **Isolamento Estrito contra Vazamento de Dados (*Data Leakage*):** Padronização estatística via *Z-Score* ajustada exclusivamente dentro da janela ativa de treinamento.
-2. **Validação em Janela Deslizante (*Walk-Forward Validation*):** Treinamento móvel em blocos de 500 pregões (~2 anos úteis), *lookback* de 20 pregões e passo de teste fora da amostra (*out-of-sample*) de 20 pregões, com expurgo explícito da sessão computacional (`clear_session()`) a cada iteração para mitigar a deriva de conceito (*concept drift*).
-3. **Benchmarking de Paradigmas Neurais:** Confronto direto entre redes recorrentes sequenciais (**LSTM** e **GRU**) e modelos baseados em mecanismos de autoatenção (**Transformers**).
-4. **Regra do Sinal Combinado ($Q_1$ e $Q_3$):** Filtro qualitativo sobre subjanela móvel de 60 pregões que exige dupla confirmação (projeção neural + posição estatística interquartil) para inibir o excesso de negociações (*overtrading*).
-5. **Auditoria Fiduciária (*Backtesting*):** Simulação financeira operando sobre o Preço Unitário (PU) real do título com capital inicial de R$ 10.000,00, contrastando a gestão ativa guiada por IA frente à estratégia passiva (*Buy and Hold*).
+As projeções numéricas são acopladas a um filtro estatístico qualitativo (**Sinal Combinado**), fundamentado em quartis históricos móveis ($Q_1$ e $Q_3$ em janela de 60 pregões) com banda de tolerância adaptativa de 10% do Intervalo Interquartil (IQR), e auditadas em um módulo de **simulação financeira fiduciária (*Backtesting*)** sobre o Preço Unitário (PU) real do título.
 
 ---
 
-## Arquitetura do Pipeline Experimental
+## Arquitetura do Pipeline
 
-O ecossistema computacional foi modularizado em seis etapas sequenciais determinísticas (`seed = 42`):
-
-1. **Ingestão e Tratamento de Dados (ETL):** Unificação automatizada das planilhas históricas legadas (`.xls`) da Secretaria do Tesouro Nacional (2020–2026), filtragem da aba `NTN-B Princ 150535` e tratamento de feriados bancários via propagação do último valor válido (*Forward Fill*).
-2. **Pré-processamento e Escalonamento Dinâmico:** Cálculo do *Z-Score* restrito ao conjunto de treinamento e estruturação em tensores tridimensionais `(amostras, 20, 1)`.
-3. **Modelagem de Aprendizado Profundo:**
-   * **LSTM:** 50 unidades recorrentes, regularização $L_2$ ($\lambda = 0,01$), *Dropout* (30%), camada densa ReLU (25 neurônios) e saída linear.
-   * **GRU:** 50 unidades recorrentes, regularização $L_2$ ($\lambda = 0,01$), *Dropout* (30%), camada densa ReLU (25 neurônios) e saída linear.
-   * **Transformer:** 2 blocos codificadores com *Multi-Head Self-Attention* (4 cabeças, dimensão 64), conexões residuais, *Layer Normalization*, *GlobalAveragePooling1D* e camadas densas.
-4. **Motor Walk-Forward:** Execução cronológica iterativa com re-treinamento contínuo (20 épocas, *batch size* = 32, otimizador *Adam* com taxa de aprendizado de $0,001$ e função de perda MSE).
-5. **Avaliador Estatístico e Sinal Combinado:** Cálculo de RMSE, MAE e MAPE na escala original revertida e geração de sinais operacionais (`COMPRA EXCELENTE`, `VENDA` e `NEUTRO / AGUARDAR`).
-6. **Simulador Financeiro (*Backtesting*):** Conversão dos alertas táticos em operações fiduciárias pelo Preço Unitário de compra da NTN-B Principal 2035.
+1. **Ingestão e ETL (`TesouroDataFetcher`):** Unificação dos arquivos anuais legados (`.xls`) da Secretaria do Tesouro Nacional (2020–2026), padronização cronológica brasileira (`dayfirst=True`), deduplicação e preenchimento de feriados via *Forward Fill* (1.595 pregões).
+2. **Pré-processamento sem *Data Leakage* (`DataProcessor`):** Padronização *Z-Score* ajustada exclusivamente no bloco de treinamento ativo e estruturação em tensores 3D `(N, 20, 1)`.
+3. **Fábrica de Modelos (`ModelFactory`):** Implementação comparativa de três paradigmas neurais — **GRU**, **LSTM** e **Transformers** (*Multi-Head Self-Attention*) — com regularização $L_2$ ($\lambda = 0,01$), *Dropout* de 30%, função de perda MSE e otimizador *Adam* ($lr = 0,001$).
+4. **Motor *Walk-Forward* (`WalkForwardEngine`):** 55 janelas móveis (treino de 500 pregões, teste cego de 20 pregões, *lookback* de 20 pregões, 20 épocas por janela), totalizando **1.095 pregões fora da amostra** (janeiro/2022 a maio/2026).
+5. **Filtro Tático (`Evaluator`):** Regra do **Sinal Combinado** sobre quartis móveis de 60 pregões ($Q_1$, $Q_3$ e $\delta_t = 0,10 \times IQR_t$).
+6. **Simulador Financeiro (`FinancialSimulator`):** *Backtesting* sobre o PU de compra com capital inicial de **R$ 10.000,00**, comparando a estratégia ativa guiada por IA frente à alocação passiva (*Buy and Hold*).
 
 ---
 
-## Principais Resultados Empíricos
+## Resultados Consolidados
 
-### 1. Benchmarking Arquitetural (Validação em Janela Deslizante)
+### 1. Benchmarking Arquitetural (1.095 Pregões Fora da Amostra)
 
-| Arquitetura Avaliada | Paradigma Computacional | Estrutura Principal | MAPE Observado (%) | Classificação |
-| :--- | :--- | :--- | :---: | :---: |
-| **LSTM** | Recorrente Sequencial (3 portões + Célula $C_t$) | 50 unid. + $L_2(0,01)$ + *Dropout* (30%) | **2,03%** | 1º Lugar (Superior) |
-| **GRU** | Recorrente Simplificado (2 portões lógicos) | 50 unid. + $L_2(0,01)$ + *Dropout* (30%) | **2,06%** | 2º Lugar (Competitivo) |
-| **Transformers** | Não Sequencial (*Multi-Head Self-Attention*) | 2 blocos, 4 cabeças (dim. 64) + *GlobalAvgPool1D* | **23,36%** | 3º Lugar (Degradação) |
+| Arquitetura | Paradigma | RMSE | MAE | MAPE (%) | Classificação |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **GRU** | Recorrente Sequencial (2 portões lógicos) | `0,000856` | `0,000636` | **1,00%** | **1º Lugar (Superior)** |
+| **LSTM** | Recorrente Sequencial (3 portões + $C_t$) | `0,001069` | `0,000797` | **1,25%** | **2º Lugar (Competitivo)** |
+| **Transformers** | Não Sequencial (*Multi-Head Self-Attention*) | `0,009028` | `0,007711` | **11,96%** | **3º Lugar (Degradação Severa)** |
 
-### 2. Simulação Financeira Fiduciária (*Backtesting* — Aporte Inicial: R$ 10.000,00)
+### 2. Distribuição do Sinal Combinado (Arquitetura GRU)
 
-| Estratégia Operacional Simulada | Capital Inicial (R$) | Capital Final (R$) | Resultado Líquido (R$) | ROI (%) |
+* **NEUTRO / AGUARDAR:** 430 pregões (`39,3%`) — proteção contra *overtrading* em lateralização.
+* **COMPRA EXCELENTE:** 419 pregões (`38,3%`) — rompimentos superiores da curva de juros ($y_t > Q_{3,t}$ e $\hat{y}_t \ge Q_{3,t} - \delta_t$).
+* **VENDA:** 246 pregões (`22,5%`) — compressões da curva de juros ($y_t < Q_{1,t}$ e $\hat{y}_t \le Q_{1,t} + \delta_t$).
+
+### 3. Simulação Financeira Fiduciária (*Backtesting* — Jan/2022 a Mai/2026)
+
+| Estratégia Operacional | Capital Inicial | Capital Final | Resultado Líquido | ROI (%) |
 | :--- | :---: | :---: | :---: | :---: |
-| **Alocação Passiva (*Buy and Hold*)** | R$ 10.000,00 | R$ 10.344,00 | +R$ 344,00 | **+3,44%** |
-| **Gestão Ativa Guiada por IA (Sinal Combinado)** | R$ 10.000,00 | R$ 9.559,00 | -R$ 441,00 | **-4,41%** |
+| **Alocação Passiva (*Buy and Hold*)** | R$ 10.000,00 | R$ 13.181,77 | +R$ 3.181,77 | **+31,82%** |
+| **Gestão Ativa Guiada por IA (GRU)** | R$ 10.000,00 | R$ 11.967,75 | +R$ 1.967,75 | **+19,68%** |
+| **Diferencial (*Alpha* Operacional)** | — | -R$ 1.214,02 | -R$ 1.214,02 | **-12,14 p.p.** |
 
-> **Conclusão Científica:** Embora as redes recorrentes (LSTM e GRU) alcancem elevada precisão matemática na projeção das taxas de juros (MAPE ~2%), a exposição à elevada duração (*duration*) de títulos longos durante ciclos prolongados de abertura da curva DI exige o acoplamento matemático do Fator de Convexidade, *Position Sizing* fracionado e travas dinâmicas de *Stop-Loss* para proteger o Preço Unitário em carteira.
+> **Achado Fiduciário:** A gestão ativa executou **9 ciclos completos** com **88,9% de acerto** (8 operações lucrativas e 1 negativa). O diferencial de `-12,14 p.p.` frente ao *Buy and Hold* decorre do custo de oportunidade do caixa ocioso sem remuneração (*cash drag*) nos períodos fora do mercado e da exposição à *duration* sem trava de *stop-loss* durante a abertura fiscal do fim de 2024.
 
 ---
 
 ## Como Reproduzir os Experimentos
 
-### Pré-requisitos e Instalação
+### Opção 1: Google Colab (Recomendado)
+1. Faça o upload do notebook `notebooks/Monografia_Marcacao_a_Mercado_WalkForward.ipynb` no Google Colab.
+2. Envie os 7 arquivos históricos `.xls` da pasta `data/raw/` para o diretório de trabalho (ou monte o Google Drive).
+3. Execute todas as células sequencialmente (*Runtime > Run all*).
 
-1. Clone este repositório:
-   ```bash
-   git clone [https://github.com/costhaisme/tcc-tesouro-ipca-deep-learning.git](https://github.com/costhaisme/tcc-tesouro-ipca-deep-learning.git)
-   cd tcc-tesouro-ipca-deep-learning
+### Opção 2: Execução Local
+```bash
+git clone [https://github.com/costhaisme/tcc-tesouro-ipca-deep-learning.git](https://github.com/costhaisme/tcc-tesouro-ipca-deep-learning.git)
+cd tcc-tesouro-ipca-deep-learning
+python -m venv .venv
+source .venv/bin/activate  # No Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+jupyter notebook notebooks/Monografia_Marcacao_a_Mercado_WalkForward.ipynb
 
-2. Instale as dependências (recomendado Python 3.10+ ou execução direta no Google Colab):
-   pip install numpy pandas scikit-learn matplotlib tensorflow==2.15.0 xlrd openpyxl
-
-3. Certifique-se de que as planilhas históricas oficiais do Tesouro Direto (NTN-B_Principal_2020.xls a NTN-B_Principal_2026.xls, extraídas do portal do Tesouro Transparente / Tesouro Direto) estejam no diretório de execução e execute o notebook principal:
-   jupyter notebook Notebook_Marcacao_a_Mercado.ipynb
+---
 
 ## Citação Acadêmica
-
-Caso utilize este código ou metodologia em sua pesquisa, cite como:
-@thesis{costhaisme2026deeplearning,
-  author       = {Costhaisme, Youri Matheus},
-  title        = {Deep Learning na Marcação a Mercado: Uma Abordagem de Validação em Janela Deslizante para Títulos do Tesouro Direto},
-  school       = {Universidade Federal do Sul e Sudeste do Pará (UNIFESSPA)},
-  year         = {2026},
-  address      = {Marabá, PA},
-  type         = {Trabalho de Conclusão de Curso (Bacharelado em Sistemas de Informação)},
-  note         = {Orientador: Prof. Dr. Adam Dreyton Ferreira dos Santos}
+@monography{costhaisme2026deeplearning,
+  author  = {Youri Matheus Costhaisme},
+  title   = {Deep Learning na Marcação a Mercado: Uma Abordagem de Validação em Janela Deslizante para Títulos do Tesouro Direto},
+  school  = {Universidade Federal do Sul e Sudeste do Pará (Unifesspa)},
+  year    = {2026},
+  address = {Marabá, PA},
+  note    = {Trabalho de Conclusão de Curso (Bacharelado em Sistemas de Informação). Orientador: Prof. Dr. Adam Dreyton Ferreira dos Santos}
 }
