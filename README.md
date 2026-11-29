@@ -4,7 +4,7 @@
 [![TensorFlow](https://img.shields.io/badge/TensorFlow%2FKeras-2.15-orange.svg)](https://www.tensorflow.org/)
 [![Unifesspa](https://img.shields.io/badge/TCC-Sistemas%20de%20Informa%C3%A7%C3%A3o%20%7C%20Unifesspa-green.svg)](https://unifesspa.edu.br/)
 
-Repositório oficial do Trabalho de Conclusão de Curso (Bacharelado em Sistemas de Informação — **Universidade Federal do Sul e Sudeste do Pará / Unifesspa**).
+Repositório do Trabalho de Conclusão de Curso (Bacharelado em Sistemas de Informação — **Universidade Federal do Sul e Sudeste do Pará / Unifesspa**).
 
 * **Autor:** Youri Matheus Costhaisme
 * **Orientador:** Prof. Dr. Adam Dreyton Ferreira dos Santos
@@ -75,15 +75,3 @@ python -m venv .venv
 source .venv/bin/activate  # No Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 jupyter notebook notebooks/Monografia_Marcacao_a_Mercado_WalkForward.ipynb
-
----
-
-## Citação Acadêmica
-@monography{costhaisme2026deeplearning,
-  author  = {Youri Matheus Costhaisme},
-  title   = {Deep Learning na Marcação a Mercado: Uma Abordagem de Validação em Janela Deslizante para Títulos do Tesouro Direto},
-  school  = {Universidade Federal do Sul e Sudeste do Pará (Unifesspa)},
-  year    = {2026},
-  address = {Marabá, PA},
-  note    = {Trabalho de Conclusão de Curso (Bacharelado em Sistemas de Informação). Orientador: Prof. Dr. Adam Dreyton Ferreira dos Santos}
-}
