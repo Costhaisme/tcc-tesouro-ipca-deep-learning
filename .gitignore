@@ -1,4 +1,15 @@
+# Ambiente virtual (criado nas instruções do README)
+.venv/
+venv/
+env/
+
+# Cache Python e Jupyter
 __pycache__/
+*.py[cod]
 .ipynb_checkpoints/
-*.pyc
+
+# Sistema Operacional e IDEs
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/
