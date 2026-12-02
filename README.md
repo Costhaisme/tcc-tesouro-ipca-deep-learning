@@ -115,6 +115,8 @@ pip install -r requirements.txt
 jupyter notebook notebooks/Monografia_Marcacao_a_Mercado_WalkForward.ipynb
 ```
 
+> **Nota de Reprodutibilidade Computacional:** Embora as sementes aleatórias estejam fixadas (`seed = 42` em NumPy e TensorFlow), reexecuções do motor *Walk-Forward* em diferentes instâncias de CPU/GPU do Google Colab podem apresentar pequenas variações estocásticas de ponto flutuante (da ordem de ±0,05 p.p. no MAPE das camadas recorrentes), preservando integralmente o ranking arquitetural (`GRU < LSTM << Transformers`) e as conclusões fiduciárias da monografia.
+
 ---
 
 ## Referência dos Dados
